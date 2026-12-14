@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>EcoRuta Ibarra · Simulación ODS</title>
+<title>EcoRuta Ibarra · Simulación Interactiva ODS</title>
 <style>
   :root{
     --verde:#0f5132;
@@ -16,19 +16,17 @@
     --amarillo:#f1c40f;
     --verde-claro:#2ecc71;
     --gris:#95a5a6;
+    --sombra:0 8px 24px rgba(15,81,50,.08);
   }
-
-  *{ box-sizing:border-box; }
-
+  *{box-sizing:border-box;}
   body{
     margin:0;
-    font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
-    background: var(--fondo);
-    color: var(--texto);
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+    background:var(--fondo);
+    color:var(--texto);
   }
-
   header{
-    background: linear-gradient(135deg, var(--verde), var(--verde2));
+    background:linear-gradient(135deg,var(--verde),var(--verde2));
     color:#fff;
     padding:18px 24px;
     display:flex;
@@ -36,62 +34,54 @@
     align-items:center;
     gap:16px;
     flex-wrap:wrap;
+    position:sticky;
+    top:0;
+    z-index:50;
+    box-shadow:0 4px 16px rgba(0,0,0,.12);
   }
-
-  .brand h1{
-    margin:0;
-    font-size:1.6rem;
-    letter-spacing:.3px;
-  }
-
-  .brand p{
-    margin:4px 0 0;
-    opacity:.9;
-    font-size:.92rem;
-  }
-
-  .ods-badges{
-    display:flex;
-    gap:8px;
-    flex-wrap:wrap;
-  }
-
+  .brand h1{margin:0;font-size:1.5rem;letter-spacing:.3px;}
+  .brand p{margin:4px 0 0;opacity:.92;font-size:.86rem;}
+  .ods-badges{display:flex;gap:8px;flex-wrap:wrap;}
   .ods-badges span{
     background:rgba(255,255,255,.16);
     border:1px solid rgba(255,255,255,.3);
     padding:6px 10px;
     border-radius:999px;
     font-weight:700;
-    font-size:.82rem;
+    font-size:.78rem;
   }
-
   main{
     display:grid;
-    grid-template-columns:minmax(0,1.65fr) minmax(330px,.9fr);
+    grid-template-columns:minmax(0,1.65fr) minmax(340px,.95fr);
     gap:18px;
     padding:18px;
+    max-width:1600px;
+    margin:0 auto;
   }
-
   .card{
     background:var(--card);
     border-radius:16px;
-    box-shadow:0 8px 24px rgba(15,81,50,.08);
+    box-shadow:var(--sombra);
     border:1px solid var(--borde);
     padding:16px;
   }
-
   .card h2{
     margin:0 0 12px;
-    font-size:1.05rem;
+    font-size:1.02rem;
     color:var(--verde);
-  }
-
-  .map-card{
     display:flex;
-    flex-direction:column;
-    gap:12px;
+    align-items:center;
+    gap:8px;
   }
-
+  .card h2::before{
+    content:'';
+    display:inline-block;
+    width:4px;
+    height:16px;
+    background:var(--verde2);
+    border-radius:2px;
+  }
+  .map-card{display:flex;flex-direction:column;gap:12px;position:relative;}
   .card-header{
     display:flex;
     justify-content:space-between;
@@ -99,17 +89,19 @@
     gap:10px;
     flex-wrap:wrap;
   }
-
   #simStatus{
     background:#e8f5ee;
     color:var(--verde);
     border:1px solid #c8e6d4;
     border-radius:999px;
     padding:5px 10px;
-    font-size:.82rem;
+    font-size:.78rem;
     font-weight:700;
+    transition:all .3s ease;
   }
-
+  #simStatus.running{background:#fff3cd;color:#856404;border-color:#ffe69c;}
+  #simStatus.done{background:#d4edda;color:#155724;border-color:#c3e6cb;}
+  .canvas-wrap{position:relative;}
   canvas{
     width:100%;
     height:auto;
@@ -117,8 +109,35 @@
     border-radius:12px;
     background:#eef7ee;
     border:1px solid #dcebdc;
+    cursor:crosshair;
   }
-
+  #tooltip{
+    display:none;
+    position:absolute;
+    background:rgba(20,40,30,.95);
+    color:#fff;
+    padding:8px 10px;
+    border-radius:8px;
+    font-size:.74rem;
+    line-height:1.4;
+    pointer-events:none;
+    z-index:10;
+    box-shadow:0 4px 12px rgba(0,0,0,.25);
+    max-width:200px;
+  }
+  #tooltip strong{color:#7ee0a1;}
+  .progress-wrap{
+    height:6px;
+    background:#e1eee4;
+    border-radius:999px;
+    overflow:hidden;
+  }
+  #progressBar{
+    height:100%;
+    width:0%;
+    background:linear-gradient(90deg,var(--verde2),var(--verde-claro));
+    transition:width .3s ease;
+  }
   .controls{
     display:flex;
     flex-wrap:wrap;
@@ -126,262 +145,476 @@
     align-items:center;
     padding-top:4px;
   }
-
   .controls label{
     display:flex;
     align-items:center;
     gap:6px;
-    font-size:.85rem;
+    font-size:.82rem;
     font-weight:600;
     color:#34495e;
   }
-
-  select,
-  input[type="range"]{
-    accent-color:var(--verde2);
-  }
-
+  select,input[type="range"]{accent-color:var(--verde2);}
   select{
     border:1px solid #cfded4;
     border-radius:8px;
     padding:6px 8px;
     background:#fff;
+    font-size:.82rem;
   }
-
   button{
     border:none;
     border-radius:9px;
-    padding:8px 12px;
+    padding:9px 13px;
     font-weight:700;
-    font-size:.86rem;
+    font-size:.82rem;
     cursor:pointer;
     background:var(--verde2);
     color:#fff;
-    transition:transform .1s ease, opacity .1s ease;
+    transition:transform .1s ease, opacity .1s ease, box-shadow .2s ease;
+    box-shadow:0 2px 6px rgba(31,122,140,.25);
   }
-
-  button:hover{
-    opacity:.92;
-  }
-
-  button:active{
-    transform:scale(.97);
-  }
-
+  button:hover{opacity:.93;box-shadow:0 4px 12px rgba(31,122,140,.35);}
+  button:active{transform:scale(.97);}
   button.secondary{
     background:#e8f5ee;
     color:var(--verde);
     border:1px solid #c8e6d4;
+    box-shadow:none;
   }
-
   button.warn{
     background:#f1c40f;
     color:#2c3e50;
+    box-shadow:0 2px 6px rgba(241,196,15,.3);
   }
-
+  button.pdf{
+    background:#c0392b;
+    color:#fff;
+    box-shadow:0 2px 6px rgba(192,57,43,.3);
+  }
   .legend{
     display:flex;
     flex-wrap:wrap;
-    gap:12px;
-    font-size:.8rem;
+    gap:10px;
+    font-size:.74rem;
     color:#4d5d57;
-    padding-top:4px;
+    padding-top:2px;
   }
-
-  .legend span{
-    display:flex;
-    align-items:center;
-    gap:6px;
-  }
-
+  .legend span{display:flex;align-items:center;gap:5px;}
   .dot{
-    width:12px;
-    height:12px;
+    width:11px;
+    height:11px;
     border-radius:50%;
     display:inline-block;
     border:2px solid #fff;
     box-shadow:0 0 0 1px #ccc;
   }
-
   .dot.low{background:var(--verde-claro);}
   .dot.mid{background:var(--amarillo);}
   .dot.full{background:var(--rojo);}
   .dot.empty{background:var(--gris);}
 
-  .side{
+  /* Lugares visitados */
+  .places-card{position:relative;}
+  .places-strip{
     display:flex;
-    flex-direction:column;
-    gap:18px;
+    gap:10px;
+    overflow-x:auto;
+    padding:6px 2px 10px;
+    scroll-behavior:smooth;
+  }
+  .places-strip::-webkit-scrollbar{height:6px;}
+  .places-strip::-webkit-scrollbar-thumb{background:#c8e6d4;border-radius:3px;}
+  .places-strip::-webkit-scrollbar-track{background:#eef7ee;}
+  .place-card{
+    min-width:150px;
+    max-width:150px;
+    border-radius:12px;
+    overflow:hidden;
+    background:#fff;
+    border:1px solid var(--borde);
+    box-shadow:0 3px 8px rgba(0,0,0,.06);
+    animation:slideIn .4s ease;
+    position:relative;
+  }
+  @keyframes slideIn{
+    from{opacity:0;transform:translateY(10px);}
+    to{opacity:1;transform:translateY(0);}
+  }
+  .place-card img{
+    width:100%;
+    height:85px;
+    object-fit:cover;
+    display:block;
+    background:linear-gradient(135deg,#1f7a8c,#0f5132);
+  }
+  .place-card .place-name{
+    padding:6px 8px 2px;
+    font-size:.72rem;
+    font-weight:700;
+    color:#173a2b;
+    text-align:center;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .place-card .place-meta{
+    padding:0 8px 8px;
+    font-size:.66rem;
+    color:#60736b;
+    text-align:center;
+  }
+  .place-card .place-badge{
+    position:absolute;
+    top:5px;
+    left:5px;
+    background:rgba(15,81,50,.9);
+    color:#fff;
+    padding:2px 6px;
+    border-radius:6px;
+    font-size:.62rem;
+    font-weight:700;
+  }
+  .empty-msg{
+    color:#8aa39a;
+    font-size:.78rem;
+    font-style:italic;
+    padding:20px 10px;
+    text-align:center;
+    width:100%;
   }
 
+  .side{display:flex;flex-direction:column;gap:18px;}
+
+  /* Métricas */
   .metrics-grid{
     display:grid;
     grid-template-columns:1fr 1fr;
     gap:10px;
   }
-
   .metric{
     background:#f7fbf8;
     border:1px solid #e1eee4;
     border-radius:12px;
     padding:10px;
+    transition:all .3s ease;
+    position:relative;
+    overflow:hidden;
   }
-
+  .metric.updating{
+    background:#e8f5ee;
+    border-color:#b7e0c9;
+    transform:scale(1.02);
+  }
   .metric span{
     display:block;
-    font-size:.72rem;
+    font-size:.68rem;
     color:#60736b;
     text-transform:uppercase;
     letter-spacing:.4px;
     font-weight:700;
   }
-
   .metric strong{
     display:block;
     margin-top:4px;
-    font-size:1.02rem;
+    font-size:1rem;
     color:#173a2b;
   }
 
   table{
     width:100%;
     border-collapse:collapse;
-    font-size:.8rem;
+    font-size:.76rem;
   }
-
-  th, td{
+  th,td{
     padding:7px 6px;
     border-bottom:1px solid #e8f0ea;
     text-align:right;
   }
-
-  th:first-child, td:first-child{
-    text-align:left;
-  }
-
+  th:first-child,td:first-child{text-align:left;}
   th{
     color:#4d5d57;
-    font-size:.72rem;
+    font-size:.68rem;
     text-transform:uppercase;
     letter-spacing:.3px;
   }
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr:hover{background:#f7fbf8;}
+  .positive{color:#1a7f4b;font-weight:700;}
+  .negative{color:#c0392b;font-weight:700;}
 
-  tbody tr:last-child td{
-    border-bottom:none;
-  }
-
+  /* Contenedores */
   .container-list{
-    max-height:190px;
+    max-height:170px;
     overflow:auto;
     display:flex;
     flex-direction:column;
-    gap:6px;
+    gap:5px;
     padding-right:4px;
   }
-
+  .container-list::-webkit-scrollbar{width:5px;}
+  .container-list::-webkit-scrollbar-thumb{background:#c8e6d4;border-radius:3px;}
   .container-row{
     display:grid;
-    grid-template-columns:1fr 70px 38px;
+    grid-template-columns:1fr 65px 34px;
     gap:6px;
     align-items:center;
-    font-size:.76rem;
+    font-size:.72rem;
+    padding:2px 0;
   }
-
   .cname{
     white-space:nowrap;
     overflow:hidden;
     text-overflow:ellipsis;
     color:#34495e;
   }
-
   .bar{
-    height:9px;
+    height:8px;
     background:#e9f1eb;
     border-radius:999px;
     overflow:hidden;
   }
-
   .bar-fill{
     height:100%;
     border-radius:999px;
     transition:width .25s ease;
   }
-
   .bar-fill.low{background:var(--verde-claro);}
   .bar-fill.mid{background:var(--amarillo);}
   .bar-fill.full{background:var(--rojo);}
+  .cpct{text-align:right;font-weight:700;color:#34495e;}
 
-  .cpct{
-    text-align:right;
+  /* ODS botones */
+  .ods-buttons{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:8px;
+  }
+  .ods-btn{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:9px;
+    background:#f7fbf8;
+    border:1px solid #e1eee4;
+    border-radius:10px;
+    text-align:left;
+    cursor:pointer;
+    transition:all .2s ease;
+    color:var(--texto);
+    box-shadow:none;
+  }
+  .ods-btn:hover{
+    background:#e8f5ee;
+    border-color:#b7e0c9;
+    transform:translateY(-2px);
+    box-shadow:0 4px 12px rgba(15,81,50,.1);
+  }
+  .ods-num{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    width:28px;
+    height:28px;
+    border-radius:8px;
+    color:#fff;
+    font-weight:800;
+    font-size:.85rem;
+    flex-shrink:0;
+  }
+  .ods-btn[data-ods="9"] .ods-num{background:#c5192d;}
+  .ods-btn[data-ods="11"] .ods-num{background:#fd6925;}
+  .ods-btn[data-ods="12"] .ods-num{background:#bf8b2e;}
+  .ods-btn[data-ods="13"] .ods-num{background:#3f7e44;}
+  .ods-text{
+    font-size:.68rem;
     font-weight:700;
+    line-height:1.25;
+    color:#173a2b;
+  }
+
+  /* Modal */
+  .modal-overlay{
+    display:none;
+    position:fixed;
+    top:0;left:0;right:0;bottom:0;
+    background:rgba(0,0,0,.6);
+    z-index:1000;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+    backdrop-filter:blur(4px);
+  }
+  .modal-overlay.active{display:flex;}
+  .modal{
+    background:#fff;
+    border-radius:16px;
+    max-width:600px;
+    width:100%;
+    max-height:85vh;
+    overflow:auto;
+    position:relative;
+    box-shadow:0 20px 60px rgba(0,0,0,.3);
+    animation:modalIn .3s ease;
+  }
+  @keyframes modalIn{
+    from{opacity:0;transform:scale(.95) translateY(20px);}
+    to{opacity:1;transform:scale(1) translateY(0);}
+  }
+  .modal-header{
+    padding:20px 24px;
+    color:#fff;
+    border-radius:16px 16px 0 0;
+    display:flex;
+    align-items:center;
+    gap:14px;
+  }
+  .modal-header .mnum{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    width:48px;
+    height:48px;
+    background:rgba(255,255,255,.25);
+    border-radius:12px;
+    font-size:1.4rem;
+    font-weight:800;
+  }
+  .modal-header h3{
+    margin:0;
+    font-size:1.05rem;
+    line-height:1.3;
+  }
+  .modal-header p{
+    margin:4px 0 0;
+    font-size:.78rem;
+    opacity:.92;
+  }
+  .modal-body{
+    padding:20px 24px 24px;
+  }
+  .modal-body h4{
+    margin:16px 0 8px;
+    color:var(--verde);
+    font-size:.88rem;
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .modal-body h4:first-child{margin-top:0;}
+  .modal-body ul{
+    margin:0;
+    padding-left:18px;
+    font-size:.84rem;
+    line-height:1.6;
     color:#34495e;
+  }
+  .modal-body li{margin-bottom:4px;}
+  .modal-body .destacado{
+    background:#f7fbf8;
+    border-left:4px solid var(--verde2);
+    padding:10px 14px;
+    border-radius:8px;
+    font-size:.82rem;
+    line-height:1.5;
+    margin:12px 0;
+    color:#34495e;
+  }
+  .modal-close{
+    position:absolute;
+    top:14px;
+    right:14px;
+    width:34px;
+    height:34px;
+    border-radius:50%;
+    background:rgba(255,255,255,.25);
+    color:#fff;
+    font-size:1.2rem;
+    padding:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    box-shadow:none;
+  }
+  .modal-close:hover{background:rgba(255,255,255,.4);}
+
+  /* Log de eventos */
+  .event-log{
+    max-height:140px;
+    overflow:auto;
+    font-size:.72rem;
+    background:#f7fbf8;
+    border-radius:10px;
+    padding:8px 10px;
+    border:1px solid var(--borde);
+  }
+  .event-log::-webkit-scrollbar{width:5px;}
+  .event-log::-webkit-scrollbar-thumb{background:#c8e6d4;border-radius:3px;}
+  .log-entry{
+    padding:3px 0;
+    color:#34495e;
+    border-bottom:1px dashed #e1eee4;
+    display:flex;
+    gap:8px;
+  }
+  .log-entry:last-child{border-bottom:none;}
+  .log-time{
+    color:#8aa39a;
+    font-family:monospace;
+    font-size:.68rem;
+    flex-shrink:0;
   }
 
   .citizen-box{
     background:#f7fbf8;
     border:1px solid #e1eee4;
     border-radius:12px;
-    padding:10px;
-    font-size:.84rem;
+    padding:12px;
+    font-size:.82rem;
     line-height:1.45;
   }
+  .citizen-box strong{color:var(--verde);}
+  .citizen-box p{margin:0 0 8px;}
+  .citizen-box p:last-child{margin-bottom:0;}
 
-  .citizen-box strong{
-    color:var(--verde);
-  }
-
-  .ods-grid{
-    display:grid;
-    grid-template-columns:1fr 1fr;
-    gap:10px;
-  }
-
-  .ods-item{
-    background:#f7fbf8;
-    border:1px solid #e1eee4;
-    border-radius:12px;
-    padding:10px;
-  }
-
-  .ods-item span{
-    display:block;
-    font-size:.7rem;
-    font-weight:800;
-    color:var(--verde2);
-    text-transform:uppercase;
-  }
-
-  .ods-item strong{
-    display:block;
-    margin-top:4px;
-    font-size:.98rem;
-    color:#173a2b;
-  }
-
-  .ods-item small{
-    display:block;
-    margin-top:2px;
+  .hint{
+    font-size:.72rem;
     color:#60736b;
-    font-size:.7rem;
+    margin:-6px 0 10px;
+    font-style:italic;
   }
 
-  @media (max-width:980px){
-    main{
-      grid-template-columns:1fr;
-    }
+  /* Toast */
+  #toast{
+    position:fixed;
+    bottom:20px;
+    right:20px;
+    background:#0f5132;
+    color:#fff;
+    padding:12px 18px;
+    border-radius:12px;
+    box-shadow:0 8px 24px rgba(0,0,0,.25);
+    font-size:.84rem;
+    font-weight:600;
+    display:none;
+    z-index:2000;
+    animation:toastIn .3s ease;
+    max-width:340px;
+  }
+  #toast.show{display:block;}
+  @keyframes toastIn{
+    from{opacity:0;transform:translateY(20px);}
+    to{opacity:1;transform:translateY(0);}
   }
 
+  @media (max-width:1000px){
+    main{grid-template-columns:1fr;}
+  }
   @media (max-width:520px){
-    .metrics-grid,
-    .ods-grid{
-      grid-template-columns:1fr;
-    }
-    header{
-      padding:16px;
-    }
-    main{
-      padding:12px;
-    }
+    .metrics-grid,.ods-buttons{grid-template-columns:1fr;}
+    header{padding:14px 16px;}
+    main{padding:12px;gap:12px;}
+    .brand h1{font-size:1.2rem;}
+    .ods-badges{font-size:.7rem;}
   }
 </style>
 </head>
@@ -389,7 +622,7 @@
 
 <header>
   <div class="brand">
-    <h1>EcoRuta Ibarra</h1>
+    <h1>🌱 EcoRuta Ibarra</h1>
     <p>Gestión inteligente de residuos urbanos · Simulación de rutas fijas vs. dinámicas</p>
   </div>
   <div class="ods-badges">
@@ -401,86 +634,103 @@
 </header>
 
 <main>
-  <!-- MAPA -->
-  <section class="card map-card">
-    <div class="card-header">
-      <h2>Mapa piloto · Ibarra</h2>
-      <span id="simStatus">Listo</span>
+  <!-- COLUMNA IZQUIERDA -->
+  <section style="display:flex;flex-direction:column;gap:18px;">
+
+    <!-- MAPA -->
+    <div class="card map-card">
+      <div class="card-header">
+        <h2>Mapa piloto · Ibarra</h2>
+        <span id="simStatus">Listo</span>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="mapCanvas" width="1000" height="650"></canvas>
+        <div id="tooltip"></div>
+      </div>
+
+      <div class="progress-wrap"><div id="progressBar"></div></div>
+
+      <div class="controls">
+        <label>
+          Modo:
+          <select id="modeSelect">
+            <option value="dynamic">Ruta dinámica</option>
+            <option value="fixed">Ruta fija</option>
+          </select>
+        </label>
+        <label>
+          Umbral llenado:
+          <input type="range" id="threshold" min="40" max="90" value="70">
+          <span id="thresholdVal">70%</span>
+        </label>
+        <label>
+          Velocidad:
+          <input type="range" id="timeScale" min="30" max="300" value="60">
+          <span id="timeScaleVal">60x</span>
+        </label>
+        <button id="btnStart">▶ Iniciar simulación</button>
+        <button id="btnPause" class="secondary">⏸ Pausar</button>
+        <button id="btnReset" class="secondary">↺ Reiniciar</button>
+        <button id="btnCompare" class="warn">⚖ Comparar ambas</button>
+        <button id="btnPDF" class="pdf">📄 Generar PDF</button>
+      </div>
+
+      <div class="legend">
+        <span><i class="dot low"></i> Bajo llenado</span>
+        <span><i class="dot mid"></i> Medio llenado</span>
+        <span><i class="dot full"></i> Lleno / requiere recolección</span>
+        <span><i class="dot empty"></i> Recolectado</span>
+        <span>🚛 Camión recolector</span>
+      </div>
     </div>
 
-    <canvas id="mapCanvas" width="1000" height="650"></canvas>
-
-    <div class="controls">
-      <label>
-        Modo:
-        <select id="modeSelect">
-          <option value="dynamic">Ruta dinámica</option>
-          <option value="fixed">Ruta fija</option>
-        </select>
-      </label>
-
-      <label>
-        Umbral llenado:
-        <input type="range" id="threshold" min="40" max="90" value="70">
-        <span id="thresholdVal">70%</span>
-      </label>
-
-      <label>
-        Velocidad simulación:
-        <input type="range" id="timeScale" min="30" max="300" value="60">
-        <span id="timeScaleVal">60x</span>
-      </label>
-
-      <button id="btnStart">Iniciar simulación</button>
-      <button id="btnPause" class="secondary">Pausar</button>
-      <button id="btnReset" class="secondary">Reiniciar</button>
-      <button id="btnCompare" class="warn">Comparar ambas</button>
+    <!-- LUGARES VISITADOS -->
+    <div class="card places-card">
+      <h2>📸 Lugares recorridos por el camión</h2>
+      <p class="hint">Cada vez que el camión pasa por un contenedor, aparece su imagen y datos del lugar.</p>
+      <div class="places-strip" id="visitedPlaces">
+        <div class="empty-msg">Aún no se ha visitado ningún punto. Inicia la simulación para ver los lugares.</div>
+      </div>
     </div>
 
-    <div class="legend">
-      <span><i class="dot low"></i> Bajo llenado</span>
-      <span><i class="dot mid"></i> Medio llenado</span>
-      <span><i class="dot full"></i> Lleno / requiere recolección</span>
-      <span><i class="dot empty"></i> Recolectado</span>
-      <span>🚛 Camión recolector</span>
-    </div>
   </section>
 
-  <!-- PANEL LATERAL -->
+  <!-- COLUMNA DERECHA -->
   <aside class="side">
 
     <section class="card">
       <h2>Panel municipal</h2>
       <div class="metrics-grid">
-        <div class="metric">
+        <div class="metric" data-k="distance">
           <span>Distancia</span>
           <strong id="mDistance">0.00 km</strong>
         </div>
-        <div class="metric">
+        <div class="metric" data-k="time">
           <span>Tiempo</span>
           <strong id="mTime">0.0 min</strong>
         </div>
-        <div class="metric">
+        <div class="metric" data-k="fuel">
           <span>Combustible</span>
           <strong id="mFuel">0.00 L</strong>
         </div>
-        <div class="metric">
+        <div class="metric" data-k="co2">
           <span>CO₂</span>
           <strong id="mCo2">0.0 kg</strong>
         </div>
-        <div class="metric">
+        <div class="metric" data-k="waste">
           <span>Residuos recolectados</span>
           <strong id="mWaste">0 kg</strong>
         </div>
-        <div class="metric">
+        <div class="metric" data-k="recyclable">
           <span>Reciclables</span>
           <strong id="mRecyclable">0 kg</strong>
         </div>
-        <div class="metric">
-          <span>Contenedores visitados</span>
+        <div class="metric" data-k="visited">
+          <span>Visitados</span>
           <strong id="mVisited">0 / 14</strong>
         </div>
-        <div class="metric">
+        <div class="metric" data-k="full">
           <span>Llenos atendidos</span>
           <strong id="mFull">0 / 0</strong>
         </div>
@@ -496,791 +746,1187 @@
     </section>
 
     <section class="card">
-      <h2>App ciudadana</h2>
-      <div class="citizen-box">
-        <p style="margin-top:0;">
-          Cada vez que reciclas ganas <strong>EcoPuntos</strong> canjeables en comercios locales.
-        </p>
-        <p>
-          EcoPuntos acumulados: <strong id="ecoPoints">0</strong><br>
-          Material reciclable: <strong id="recyclableKg">0 kg</strong>
-        </p>
-        <p style="margin-bottom:0;color:#60736b;">
-          Los sensores IoT confirman el nivel de llenado y la app permite reportar contenedores llenos.
-        </p>
+      <h2>Impacto en los ODS</h2>
+      <p class="hint">Haz clic en cada ODS para ver cómo se aplica en EcoRuta Ibarra.</p>
+      <div class="ods-buttons">
+        <button class="ods-btn" data-ods="9">
+          <span class="ods-num">9</span>
+          <span class="ods-text">Industria, Innovación e Infraestructura</span>
+        </button>
+        <button class="ods-btn" data-ods="11">
+          <span class="ods-num">11</span>
+          <span class="ods-text">Ciudades y Comunidades Sostenibles</span>
+        </button>
+        <button class="ods-btn" data-ods="12">
+          <span class="ods-num">12</span>
+          <span class="ods-text">Producción y Consumo Responsables</span>
+        </button>
+        <button class="ods-btn" data-ods="13">
+          <span class="ods-num">13</span>
+          <span class="ods-text">Acción por el Clima</span>
+        </button>
       </div>
     </section>
 
     <section class="card">
-      <h2>Indicadores ODS</h2>
-      <div class="ods-grid">
-        <div class="ods-item">
-          <span>ODS 11.6.1</span>
-          <strong id="ods11">0 kg</strong>
-          <small>Residuos bien dispuestos</small>
+      <h2>Registro de eventos</h2>
+      <div class="event-log" id="eventLog">
+        <div class="log-entry">
+          <span class="log-time">--:--</span>
+          <span>Simulación lista para iniciar.</span>
         </div>
-        <div class="ods-item">
-          <span>ODS 12.5.1</span>
-          <strong id="ods12">0 kg</strong>
-          <small>Material reciclado</small>
-        </div>
-        <div class="ods-item">
-          <span>ODS 13</span>
-          <strong id="ods13">0.0 kg CO₂</strong>
-          <small>CO₂ evitado vs. ruta fija</small>
-        </div>
-        <div class="ods-item">
-          <span>ODS 9</span>
-          <strong id="ods9">0 registros</strong>
-          <small>Datos abiertos del servicio</small>
-        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>App ciudadana</h2>
+      <div class="citizen-box">
+        <p>♻️ Cada vez que reciclas ganas <strong>EcoPuntos</strong> canjeables en comercios locales.</p>
+        <p>
+          EcoPuntos acumulados: <strong id="ecoPoints">0</strong><br>
+          Material reciclable: <strong id="recyclableKg">0 kg</strong>
+        </p>
+        <p style="color:#60736b;font-size:.76rem;">
+          Los sensores IoT confirman el nivel de llenado y la app permite reportar contenedores llenos.
+        </p>
       </div>
     </section>
 
   </aside>
 </main>
 
+<!-- MODAL ODS -->
+<div class="modal-overlay" id="odsModal">
+  <div class="modal">
+    <div class="modal-header" id="odsModalHeader">
+      <div class="mnum" id="odsModalNum">9</div>
+      <div>
+        <h3 id="odsModalTitle">ODS</h3>
+        <p id="odsModalSub">Subtítulo</p>
+      </div>
+    </div>
+    <button class="modal-close" id="odsModalClose">&times;</button>
+    <div class="modal-body" id="odsModalBody"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
-  // ============================================================
-  // CONFIGURACIÓN GENERAL
-  // ============================================================
-  const KM_PER_PX = 0.01;          // 1000 px ≈ 10 km
-  const TRUCK_SPEED_KMH = 30;      // velocidad promedio del camión
-  const SERVICE_MIN = 2;           // minutos de servicio por contenedor
-  const FUEL_L_PER_KM = 0.35;      // litros por km
-  const CO2_KG_PER_L = 2.68;       // kg CO₂ por litro de diésel
+// ============================================================
+// CONFIGURACIÓN GLOBAL
+// ============================================================
+const KM_PER_PX = 0.01;
+const TRUCK_SPEED_KMH = 30;
+const SERVICE_MIN = 2;
+const FUEL_L_PER_KM = 0.35;
+const CO2_KG_PER_L = 2.68;
 
-  const canvas = document.getElementById('mapCanvas');
-  const ctx = canvas.getContext('2d');
+const canvas = document.getElementById('mapCanvas');
+const ctx = canvas.getContext('2d');
 
-  const modeSelect = document.getElementById('modeSelect');
-  const thresholdInput = document.getElementById('threshold');
-  const thresholdVal = document.getElementById('thresholdVal');
-  const timeScaleInput = document.getElementById('timeScale');
-  const timeScaleVal = document.getElementById('timeScaleVal');
+const modeSelect = document.getElementById('modeSelect');
+const thresholdInput = document.getElementById('threshold');
+const thresholdVal = document.getElementById('thresholdVal');
+const timeScaleInput = document.getElementById('timeScale');
+const timeScaleVal = document.getElementById('timeScaleVal');
+const progressBar = document.getElementById('progressBar');
+const eventLog = document.getElementById('eventLog');
+const visitedPlaces = document.getElementById('visitedPlaces');
 
-  // ============================================================
-  // DATOS: CONTENEDORES EN UNA ZONA PILOTO DE IBARRA
-  // ============================================================
-  const CONTAINERS = [
-    { id:1,  name:'Parque Pedro Moncayo',      x:470, y:300, type:'mixto',      capacity:900,  fill:82 },
-    { id:2,  name:'Mercado Amazonas',           x:560, y:330, type:'organico',   capacity:1000, fill:65 },
-    { id:3,  name:'Barrio El Sagrario',         x:380, y:250, type:'reciclable', capacity:700,  fill:90 },
-    { id:4,  name:'Av. Fierro',                 x:640, y:280, type:'mixto',      capacity:800,  fill:45 },
-    { id:5,  name:'Ciudadela El Chofer',        x:300, y:380, type:'reciclable', capacity:700,  fill:75 },
-    { id:6,  name:'Sector La Esperanza',        x:720, y:420, type:'organico',   capacity:900,  fill:88 },
-    { id:7,  name:'Parque La Merced',           x:520, y:220, type:'mixto',      capacity:800,  fill:55 },
-    { id:8,  name:'Barrio San Antonio',         x:260, y:520, type:'reciclable', capacity:700,  fill:80 },
-    { id:9,  name:'Av. Cristóbal de Troya',     x:650, y:520, type:'mixto',      capacity:900,  fill:35 },
-    { id:10, name:'Sector Caranqui',            x:800, y:300, type:'organico',   capacity:1000, fill:92 },
-    { id:11, name:'Barrio Los Ángeles',         x:400, y:560, type:'reciclable', capacity:700,  fill:60 },
-    { id:12, name:'Zona Industrial',            x:860, y:520, type:'mixto',      capacity:1200, fill:78 },
-    { id:13, name:'Barrio San Blas',            x:220, y:300, type:'organico',   capacity:800,  fill:72 },
-    { id:14, name:'Sector El Retorno',          x:600, y:600, type:'reciclable', capacity:700,  fill:85 }
-  ];
+// ============================================================
+// DATOS DE CONTENEDORES EN IBARRA
+// ============================================================
+const CONTAINERS = [
+  {id:1,  name:'Parque Pedro Moncayo',   x:470, y:300, type:'mixto',      capacity:900,  fill:82},
+  {id:2,  name:'Mercado Amazonas',        x:560, y:330, type:'organico',   capacity:1000, fill:65},
+  {id:3,  name:'Barrio El Sagrario',      x:380, y:250, type:'reciclable', capacity:700,  fill:90},
+  {id:4,  name:'Av. Fierro',              x:640, y:280, type:'mixto',      capacity:800,  fill:45},
+  {id:5,  name:'Ciudadela El Chofer',     x:300, y:380, type:'reciclable', capacity:700,  fill:75},
+  {id:6,  name:'Sector La Esperanza',     x:720, y:420, type:'organico',   capacity:900,  fill:88},
+  {id:7,  name:'Parque La Merced',        x:520, y:220, type:'mixto',      capacity:800,  fill:55},
+  {id:8,  name:'Barrio San Antonio',      x:260, y:520, type:'reciclable', capacity:700,  fill:80},
+  {id:9,  name:'Av. Cristóbal de Troya',  x:650, y:520, type:'mixto',      capacity:900,  fill:35},
+  {id:10, name:'Sector Caranqui',         x:800, y:300, type:'organico',   capacity:1000, fill:92},
+  {id:11, name:'Barrio Los Ángeles',      x:400, y:560, type:'reciclable', capacity:700,  fill:60},
+  {id:12, name:'Zona Industrial',         x:860, y:520, type:'mixto',      capacity:1200, fill:78},
+  {id:13, name:'Barrio San Blas',         x:220, y:300, type:'organico',   capacity:800,  fill:72},
+  {id:14, name:'Sector El Retorno',       x:600, y:600, type:'reciclable', capacity:700,  fill:85}
+];
+CONTAINERS.forEach(c => c.initialFill = c.fill);
 
-  // Guardar llenado inicial para comparar de forma justa
-  CONTAINERS.forEach(c => c.initialFill = c.fill);
+const DEPOT = {id:0, name:'Planta de transferencia', x:500, y:620};
 
-  const DEPOT = {
-    id:0,
-    name:'Planta de transferencia',
-    x:500,
-    y:620
+const FIXED_ORDER = [13,3,1,7,2,4,10,6,12,9,14,11,8,5];
+
+// ============================================================
+// IMÁGENES DE LUGARES (picsum con semilla fija)
+// ============================================================
+function getPlaceImage(container){
+  return `https://picsum.photos/seed/ibarra${container.id}/400/300`;
+}
+
+// ============================================================
+// ODS INFO (para modal)
+// ============================================================
+const ODS_INFO = {
+  9: {
+    num: '9',
+    color: '#c5192d',
+    title: 'Industria, Innovación e Infraestructura',
+    sub: 'Construir infraestructuras resilientes, promover la industrialización sostenible y fomentar la innovación',
+    body: `
+      <h4>🎯 Meta ODS relacionada</h4>
+      <ul>
+        <li><strong>Meta 9.c:</strong> Aumentar significativamente el acceso a la tecnología de la información y las comunicaciones.</li>
+        <li><strong>Meta 9.4:</strong> Modernizar la infraestructura y reconvertir las industrias para que sean sostenibles.</li>
+      </ul>
+      <h4>🔧 Aplicación en EcoRuta Ibarra</h4>
+      <ul>
+        <li><strong>Sensores IoT</strong> con conectividad LoRa para medir el llenado de contenedores.</li>
+        <li><strong>API REST en ASP.NET Core</strong> que recibe datos por MQTT.</li>
+        <li><strong>Arquitectura por capas</strong> con pruebas unitarias para garantizar escalabilidad.</li>
+        <li><strong>Datos abiertos:</strong> cualquier ciudadano puede consultar indicadores del servicio.</li>
+      </ul>
+      <div class="destacado">
+        💡 <strong>Impacto:</strong> la infraestructura tecnológica convierte un servicio tradicional en un sistema inteligente y auditable.
+      </div>
+    `
+  },
+  11: {
+    num: '11',
+    color: '#fd6925',
+    title: 'Ciudades y Comunidades Sostenibles',
+    sub: 'Lograr que las ciudades sean más inclusivas, seguras, resilientes y sostenibles',
+    body: `
+      <h4>🎯 Meta ODS relacionada</h4>
+      <ul>
+        <li><strong>Meta 11.6:</strong> Reducir el impacto ambiental negativo per cápita de las ciudades, prestando especial atención a la calidad del aire y la gestión de desechos.</li>
+        <li><strong>Indicador 11.6.1:</strong> Proporción de residuos sólidos urbanos recolectados y gestionados en instalaciones controladas.</li>
+      </ul>
+      <h4>🔧 Aplicación en EcoRuta Ibarra</h4>
+      <ul>
+        <li><strong>Rutas dinámicas:</strong> el camión va solo donde el contenedor está lleno, no a ciegas.</li>
+        <li><strong>Panel municipal en tiempo real:</strong> mapa con estado de cada contenedor.</li>
+        <li><strong>Monitoreo IoT</strong> que evita contenedores desbordados y rutas innecesarias.</li>
+      </ul>
+      <div class="destacado">
+        📊 <strong>Impacto:</strong> más residuos bien dispuestos y menos kilómetros recorridos, mejorando la calidad de vida urbana.
+      </div>
+    `
+  },
+  12: {
+    num: '12',
+    color: '#bf8b2e',
+    title: 'Producción y Consumo Responsables',
+    sub: 'Garantizar modalidades de consumo y producción sostenibles',
+    body: `
+      <h4>🎯 Meta ODS relacionada</h4>
+      <ul>
+        <li><strong>Meta 12.5:</strong> Reducir considerablemente la generación de desechos mediante actividades de prevención, reducción, reciclado y reutilización.</li>
+        <li><strong>Indicador 12.5.1:</strong> Tasa nacional de reciclado.</li>
+      </ul>
+      <h4>🔧 Aplicación en EcoRuta Ibarra</h4>
+      <ul>
+        <li><strong>Programa EcoPuntos:</strong> cada vez que reciclas ganas puntos canjeables en comercios locales.</li>
+        <li><strong>Separación de residuos incentivada</strong> desde la app ciudadana.</li>
+        <li><strong>Trazabilidad del material reciclable</strong> mediante sensores y registro de datos.</li>
+      </ul>
+      <div class="destacado">
+        ♻️ <strong>Impacto:</strong> mayor material reciclado y menor contaminación por mezcla de residuos orgánicos con reciclables.
+      </div>
+    `
+  },
+  13: {
+    num: '13',
+    color: '#3f7e44',
+    title: 'Acción por el Clima',
+    sub: 'Adoptar medidas urgentes para combatir el cambio climático y sus efectos',
+    body: `
+      <h4>🎯 Meta ODS relacionada</h4>
+      <ul>
+        <li><strong>Meta 13.2:</strong> Incorporar medidas relativas al cambio climático en las políticas, estrategias y planes nacionales.</li>
+        <li><strong>Meta 13.3:</strong> Mejorar la educación y la concienciación sobre la mitigación del cambio climático.</li>
+      </ul>
+      <h4>🔧 Aplicación en EcoRuta Ibarra</h4>
+      <ul>
+        <li><strong>Sensores solares:</strong> dispositivos autónomos de bajo consumo, sin cableado eléctrico.</li>
+        <li><strong>Reducción de kilómetros recorridos:</strong> menos combustible y menos CO₂.</li>
+        <li><strong>Optimización de rutas:</strong> el camión solo visita contenedores con nivel suficiente.</li>
+      </ul>
+      <div class="destacado">
+        🌍 <strong>Impacto:</strong> cada kilómetro evitado se traduce en menos emisiones de gases de efecto invernadero.
+      </div>
+    `
+  }
+};
+
+// ============================================================
+// ESTADO
+// ============================================================
+let results = {fixed:null, dynamic:null};
+let rafId = null;
+
+let state = {
+  running:false,
+  finished:false,
+  mode:'dynamic',
+  threshold:70,
+  timeScale:60,
+  speedKmH:TRUCK_SPEED_KMH,
+  route:[],
+  segment:0,
+  progress:0,
+  truckPos:{...DEPOT},
+  serviceRemaining:0,
+  distanceKm:0,
+  elapsedMin:0,
+  wasteKg:0,
+  recyclableKg:0,
+  visited:0,
+  fullAttended:0,
+  fullTotal:0,
+  lastTs:0,
+  visitedIds:new Set()
+};
+
+// ============================================================
+// UTILIDADES
+// ============================================================
+function recFactor(type){
+  if(type === 'reciclable') return 0.80;
+  if(type === 'mixto') return 0.40;
+  return 0.10;
+}
+function distKm(a, b){
+  return Math.hypot(a.x - b.x, a.y - b.y) * KM_PER_PX;
+}
+function buildFixedRoute(){
+  const ordered = FIXED_ORDER.map(id => CONTAINERS.find(c => c.id === id)).filter(Boolean);
+  return [DEPOT, ...ordered, DEPOT];
+}
+function buildDynamicRoute(threshold){
+  let pending = CONTAINERS.filter(c => c.fill >= threshold);
+  const route = [DEPOT];
+  let current = DEPOT;
+  while(pending.length > 0){
+    let best = pending[0];
+    let bestDist = distKm(current, best);
+    for(let i = 1; i < pending.length; i++){
+      const d = distKm(current, pending[i]);
+      if(d < bestDist){ best = pending[i]; bestDist = d; }
+    }
+    route.push(best);
+    pending = pending.filter(c => c !== best);
+    current = best;
+  }
+  route.push(DEPOT);
+  return route;
+}
+
+// ============================================================
+// MÉTRICAS INSTANTÁNEAS
+// ============================================================
+function computeMetrics(mode, threshold){
+  const route = mode === 'fixed' ? buildFixedRoute() : buildDynamicRoute(threshold);
+  let distance = 0, time = 0, waste = 0, recyclable = 0, visited = 0, fullAttended = 0;
+
+  for(let i = 1; i < route.length; i++){
+    const a = route[i - 1], b = route[i];
+    distance += distKm(a, b);
+    if(b !== DEPOT){
+      visited++;
+      time += SERVICE_MIN;
+      const w = (b.initialFill / 100) * b.capacity;
+      waste += w;
+      recyclable += w * recFactor(b.type);
+      if(b.initialFill >= threshold) fullAttended++;
+    }
+  }
+  time += (distance / TRUCK_SPEED_KMH) * 60;
+  const fuel = distance * FUEL_L_PER_KM;
+  const co2 = fuel * CO2_KG_PER_L;
+  const fullTotal = CONTAINERS.filter(c => c.initialFill >= threshold).length;
+
+  return {
+    distance, time, fuel, co2, waste, recyclable,
+    visited, fullAttended, fullTotal,
+    ecoPoints: recyclable * 10
   };
+}
 
-  // Orden de ruta fija (recorrido histórico)
-  const FIXED_ORDER = [13,3,1,7,2,4,10,6,12,9,14,11,8,5];
+// ============================================================
+// TOAST
+// ============================================================
+let toastTimeout = null;
+function showToast(msg, duration = 2800){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  if(toastTimeout) clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => t.classList.remove('show'), duration);
+}
 
-  // ============================================================
-  // ESTADO
-  // ============================================================
-  let results = { fixed:null, dynamic:null };
-  let rafId = null;
+// ============================================================
+// LOG DE EVENTOS
+// ============================================================
+function logEvent(message){
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2,'0');
+  const mm = String(now.getMinutes()).padStart(2,'0');
+  const ss = String(now.getSeconds()).padStart(2,'0');
+  const time = `${hh}:${mm}:${ss}`;
 
-  let state = {
-    running:false,
-    finished:false,
-    mode:'dynamic',
-    threshold:70,
-    timeScale:60,
-    speedKmH:TRUCK_SPEED_KMH,
-    route:[],
-    segment:0,
-    progress:0,
-    truckPos:{...DEPOT},
-    serviceRemaining:0,
-    distanceKm:0,
-    elapsedMin:0,
-    wasteKg:0,
-    recyclableKg:0,
-    visited:0,
-    fullAttended:0,
-    fullTotal:0,
-    lastTs:0
-  };
+  const entry = document.createElement('div');
+  entry.className = 'log-entry';
+  entry.innerHTML = `<span class="log-time">${time}</span><span>${message}</span>`;
+  eventLog.appendChild(entry);
+  eventLog.scrollTop = eventLog.scrollHeight;
 
-  // ============================================================
-  // UTILIDADES
-  // ============================================================
-  function recFactor(type){
-    if(type === 'reciclable') return 0.80;
-    if(type === 'mixto') return 0.40;
-    return 0.10; // orgánico
+  while(eventLog.children.length > 40){
+    eventLog.removeChild(eventLog.firstChild);
   }
+}
 
-  function distKm(a, b){
-    return Math.hypot(a.x - b.x, a.y - b.y) * KM_PER_PX;
-  }
+// ============================================================
+// RESET
+// ============================================================
+function resetSimulation(){
+  if(rafId){ cancelAnimationFrame(rafId); rafId = null; }
 
-  function buildFixedRoute(){
-    const ordered = FIXED_ORDER
-      .map(id => CONTAINERS.find(c => c.id === id))
-      .filter(Boolean);
-    return [DEPOT, ...ordered, DEPOT];
-  }
+  CONTAINERS.forEach(c => c.fill = c.initialFill);
 
-  function buildDynamicRoute(threshold){
-    let pending = CONTAINERS.filter(c => c.fill >= threshold);
-    const route = [DEPOT];
-    let current = DEPOT;
+  state.running = false;
+  state.finished = false;
+  state.mode = modeSelect.value;
+  state.threshold = +thresholdInput.value;
+  state.timeScale = +timeScaleInput.value;
+  state.route = state.mode === 'fixed' ? buildFixedRoute() : buildDynamicRoute(state.threshold);
+  state.segment = 0;
+  state.progress = 0;
+  state.truckPos = {...DEPOT};
+  state.serviceRemaining = 0;
+  state.distanceKm = 0;
+  state.elapsedMin = 0;
+  state.wasteKg = 0;
+  state.recyclableKg = 0;
+  state.visited = 0;
+  state.fullAttended = 0;
+  state.fullTotal = CONTAINERS.filter(c => c.fill >= state.threshold).length;
+  state.lastTs = 0;
+  state.visitedIds = new Set();
 
-    while(pending.length > 0){
-      let best = pending[0];
-      let bestDist = distKm(current, best);
+  // Limpiar lugares visitados
+  visitedPlaces.innerHTML = '<div class="empty-msg">Aún no se ha visitado ningún punto. Inicia la simulación para ver los lugares.</div>';
 
-      for(let i = 1; i < pending.length; i++){
-        const d = distKm(current, pending[i]);
-        if(d < bestDist){
-          best = pending[i];
-          bestDist = d;
-        }
-      }
+  progressBar.style.width = '0%';
 
-      route.push(best);
-      pending = pending.filter(c => c !== best);
-      current = best;
+  updateMetrics();
+  updateODS();
+  renderContainerList();
+  draw();
+
+  const status = document.getElementById('simStatus');
+  status.textContent = 'Listo';
+  status.className = '';
+  document.getElementById('btnPause').textContent = '⏸ Pausar';
+}
+
+// ============================================================
+// INICIAR SIMULACIÓN
+// ============================================================
+function startSimulation(){
+  resetSimulation();
+  state.mode = modeSelect.value;
+  state.threshold = +thresholdInput.value;
+  state.timeScale = +timeScaleInput.value;
+  state.route = state.mode === 'fixed' ? buildFixedRoute() : buildDynamicRoute(state.threshold);
+  state.fullTotal = CONTAINERS.filter(c => c.fill >= state.threshold).length;
+  state.running = true;
+  state.lastTs = performance.now();
+
+  const status = document.getElementById('simStatus');
+  status.textContent = `Simulando ruta ${state.mode === 'fixed' ? 'fija' : 'dinámica'}...`;
+  status.className = 'running';
+
+  logEvent(`Simulación iniciada · ruta ${state.mode === 'fixed' ? 'FIJA' : 'DINÁMICA'} · umbral ${state.threshold}%`);
+  showToast(`▶ Simulación ${state.mode === 'fixed' ? 'fija' : 'dinámica'} iniciada`);
+
+  rafId = requestAnimationFrame(loop);
+}
+
+// ============================================================
+// LOOP
+// ============================================================
+function loop(ts){
+  if(!state.running) return;
+
+  let dt = (ts - state.lastTs) / 1000;
+  state.lastTs = ts;
+  if(dt > 0.1) dt = 0.1;
+
+  const simMinDelta = (dt * state.timeScale) / 60;
+  state.elapsedMin += simMinDelta;
+
+  if(state.serviceRemaining > 0){
+    state.serviceRemaining -= simMinDelta;
+    if(state.serviceRemaining < 0) state.serviceRemaining = 0;
+  } else {
+    if(state.segment >= state.route.length - 1){
+      finishSimulation();
+      return;
     }
 
-    route.push(DEPOT);
-    return route;
-  }
+    const start = state.route[state.segment];
+    const end = state.route[state.segment + 1];
+    const segLenPx = Math.hypot(end.x - start.x, end.y - start.y);
 
-  // ============================================================
-  // CÁLCULO INSTANTÁNEO DE MÉTRICAS
-  // ============================================================
-  function computeMetrics(mode, threshold){
-    const route = mode === 'fixed'
-      ? buildFixedRoute()
-      : buildDynamicRoute(threshold);
-
-    let distance = 0;
-    let time = 0;
-    let waste = 0;
-    let recyclable = 0;
-    let visited = 0;
-    let fullAttended = 0;
-
-    for(let i = 1; i < route.length; i++){
-      const a = route[i - 1];
-      const b = route[i];
-
-      distance += distKm(a, b);
-
-      if(b !== DEPOT){
-        visited++;
-        time += SERVICE_MIN;
-
-        const w = (b.fill / 100) * b.capacity;
-        waste += w;
-        recyclable += w * recFactor(b.type);
-
-        if(b.fill >= threshold) fullAttended++;
-      }
-    }
-
-    time += (distance / TRUCK_SPEED_KMH) * 60;
-
-    const fuel = distance * FUEL_L_PER_KM;
-    const co2 = fuel * CO2_KG_PER_L;
-    const fullTotal = CONTAINERS.filter(c => c.fill >= threshold).length;
-
-    return {
-      distance,
-      time,
-      fuel,
-      co2,
-      waste,
-      recyclable,
-      visited,
-      fullAttended,
-      fullTotal,
-      ecoPoints: recyclable * 10
-    };
-  }
-
-  // ============================================================
-  // RESET
-  // ============================================================
-  function resetSimulation(){
-    if(rafId){
-      cancelAnimationFrame(rafId);
-      rafId = null;
-    }
-
-    CONTAINERS.forEach(c => c.fill = c.initialFill);
-
-    state.running = false;
-    state.finished = false;
-    state.mode = modeSelect.value;
-    state.threshold = +thresholdInput.value;
-    state.timeScale = +timeScaleInput.value;
-
-    state.route = state.mode === 'fixed'
-      ? buildFixedRoute()
-      : buildDynamicRoute(state.threshold);
-
-    state.segment = 0;
-    state.progress = 0;
-    state.truckPos = {...DEPOT};
-    state.serviceRemaining = 0;
-    state.distanceKm = 0;
-    state.elapsedMin = 0;
-    state.wasteKg = 0;
-    state.recyclableKg = 0;
-    state.visited = 0;
-    state.fullAttended = 0;
-    state.fullTotal = CONTAINERS.filter(c => c.fill >= state.threshold).length;
-    state.lastTs = 0;
-
-    updateMetrics();
-    updateODS();
-    renderContainerList();
-    draw();
-
-    document.getElementById('simStatus').textContent = 'Listo';
-    document.getElementById('btnPause').textContent = 'Pausar';
-  }
-
-  // ============================================================
-  // INICIAR SIMULACIÓN ANIMADA
-  // ============================================================
-  function startSimulation(){
-    resetSimulation();
-
-    state.mode = modeSelect.value;
-    state.threshold = +thresholdInput.value;
-    state.timeScale = +timeScaleInput.value;
-
-    state.route = state.mode === 'fixed'
-      ? buildFixedRoute()
-      : buildDynamicRoute(state.threshold);
-
-    state.fullTotal = CONTAINERS.filter(c => c.fill >= state.threshold).length;
-    state.running = true;
-    state.lastTs = performance.now();
-
-    document.getElementById('simStatus').textContent =
-      `Simulando ruta ${state.mode === 'fixed' ? 'fija' : 'dinámica'}...`;
-
-    rafId = requestAnimationFrame(loop);
-  }
-
-  // ============================================================
-  // LOOP DE ANIMACIÓN
-  // ============================================================
-  function loop(ts){
-    if(!state.running) return;
-
-    let dt = (ts - state.lastTs) / 1000;
-    state.lastTs = ts;
-
-    if(dt > 0.1) dt = 0.1;
-
-    // 60x => 1 segundo real = 1 minuto simulado
-    const simMinDelta = (dt * state.timeScale) / 60;
-    state.elapsedMin += simMinDelta;
-
-    if(state.serviceRemaining > 0){
-      state.serviceRemaining -= simMinDelta;
-      if(state.serviceRemaining < 0) state.serviceRemaining = 0;
+    if(segLenPx < 0.0001){
+      state.segment++;
+      if(end === DEPOT){ finishSimulation(); return; }
     } else {
-      if(state.segment >= state.route.length - 1){
-        finishSimulation();
-        return;
-      }
+      const speedPxPerSec = (state.speedKmH / KM_PER_PX) / 3600 * state.timeScale;
+      const movePx = speedPxPerSec * dt;
+      const remainingPx = segLenPx * (1 - state.progress);
 
-      const start = state.route[state.segment];
-      const end = state.route[state.segment + 1];
-      const segLenPx = Math.hypot(end.x - start.x, end.y - start.y);
+      if(movePx >= remainingPx){
+        state.truckPos = {x:end.x, y:end.y};
+        state.distanceKm += remainingPx * KM_PER_PX;
+        state.progress = 0;
 
-      if(segLenPx < 0.0001){
+        if(end !== DEPOT){
+          const c = end;
+          const fillAtArrival = c.fill;
+          const waste = (fillAtArrival / 100) * c.capacity;
+
+          state.wasteKg += waste;
+          state.recyclableKg += waste * recFactor(c.type);
+
+          if(fillAtArrival >= state.threshold) state.fullAttended++;
+          state.visited++;
+
+          c.fill = 0;
+          state.serviceRemaining = SERVICE_MIN;
+
+          renderContainerList();
+          addVisitedPlace(c);
+          logEvent(`✓ Recolectado: ${c.name} (${waste.toFixed(0)} kg)`);
+        }
+
         state.segment++;
-        if(end === DEPOT){
+
+        if(state.segment >= state.route.length - 1 && end === DEPOT){
           finishSimulation();
           return;
         }
       } else {
-        const speedPxPerSec =
-          (state.speedKmH / KM_PER_PX) / 3600 * state.timeScale;
-
-        const movePx = speedPxPerSec * dt;
-        const remainingPx = segLenPx * (1 - state.progress);
-
-        if(movePx >= remainingPx){
-          // Llegó al siguiente punto
-          state.truckPos = { x:end.x, y:end.y };
-          state.distanceKm += remainingPx * KM_PER_PX;
-          state.progress = 0;
-
-          if(end !== DEPOT){
-            const c = end;
-            const fillAtArrival = c.fill;
-            const waste = (fillAtArrival / 100) * c.capacity;
-
-            state.wasteKg += waste;
-            state.recyclableKg += waste * recFactor(c.type);
-
-            if(fillAtArrival >= state.threshold){
-              state.fullAttended++;
-            }
-
-            state.visited++;
-            c.fill = 0;
-            state.serviceRemaining = SERVICE_MIN;
-
-            renderContainerList();
-          }
-
-          state.segment++;
-
-          if(state.segment >= state.route.length - 1 && end === DEPOT){
-            finishSimulation();
-            return;
-          }
-        } else {
-          state.progress += movePx / segLenPx;
-          state.distanceKm += movePx * KM_PER_PX;
-
-          state.truckPos = {
-            x: start.x + (end.x - start.x) * state.progress,
-            y: start.y + (end.y - start.y) * state.progress
-          };
-        }
+        state.progress += movePx / segLenPx;
+        state.distanceKm += movePx * KM_PER_PX;
+        state.truckPos = {
+          x: start.x + (end.x - start.x) * state.progress,
+          y: start.y + (end.y - start.y) * state.progress
+        };
       }
     }
-
-    updateMetrics();
-    updateODS();
-    draw();
-
-    rafId = requestAnimationFrame(loop);
   }
 
-  // ============================================================
-  // FINALIZAR
-  // ============================================================
-  function finishSimulation(){
-    state.running = false;
-    state.finished = true;
-
-    const fuel = state.distanceKm * FUEL_L_PER_KM;
-    const co2 = fuel * CO2_KG_PER_L;
-
-    const res = {
-      distance: state.distanceKm,
-      time: state.elapsedMin,
-      fuel,
-      co2,
-      waste: state.wasteKg,
-      recyclable: state.recyclableKg,
-      visited: state.visited,
-      fullAttended: state.fullAttended,
-      fullTotal: state.fullTotal,
-      ecoPoints: state.recyclableKg * 10
-    };
-
-    results[state.mode] = res;
-
-    updateComparisonTable();
-    updateMetrics();
-    updateODS();
-    draw();
-
-    document.getElementById('simStatus').textContent =
-      `Simulación ${state.mode === 'fixed' ? 'fija' : 'dinámica'} completada`;
-  }
-
-  // ============================================================
-  // PAUSAR / REANUDAR
-  // ============================================================
-  function togglePause(){
-    if(state.running){
-      state.running = false;
-      if(rafId){
-        cancelAnimationFrame(rafId);
-        rafId = null;
-      }
-      document.getElementById('simStatus').textContent = 'Pausado';
-      document.getElementById('btnPause').textContent = 'Reanudar';
-    } else if(!state.finished && state.route.length > 1){
-      state.running = true;
-      state.lastTs = performance.now();
-      document.getElementById('simStatus').textContent = 'Reanudado';
-      document.getElementById('btnPause').textContent = 'Pausar';
-      rafId = requestAnimationFrame(loop);
-    }
-  }
-
-  // ============================================================
-  // COMPARACIÓN INSTANTÁNEA
-  // ============================================================
-  function compareInstant(){
-    resetSimulation();
-
-    const threshold = +thresholdInput.value;
-
-    const fixed = computeMetrics('fixed', threshold);
-    const dynamic = computeMetrics('dynamic', threshold);
-
-    results.fixed = fixed;
-    results.dynamic = dynamic;
-
-    updateComparisonTable();
-
-    // Mostrar en el mapa la ruta dinámica y sus resultados
-    state.mode = 'dynamic';
-    state.threshold = threshold;
-    state.route = buildDynamicRoute(threshold);
-    state.truckPos = {...DEPOT};
-    state.segment = 0;
-    state.progress = 0;
-
-    state.distanceKm = dynamic.distance;
-    state.elapsedMin = dynamic.time;
-    state.wasteKg = dynamic.waste;
-    state.recyclableKg = dynamic.recyclable;
-    state.visited = dynamic.visited;
-    state.fullAttended = dynamic.fullAttended;
-    state.fullTotal = dynamic.fullTotal;
-    state.finished = true;
-    state.running = false;
-
-    // Visualmente, los contenedores de la ruta dinámica quedan recolectados
-    state.route.forEach(p => {
-      if(p !== DEPOT) p.fill = 0;
-    });
-
-    updateMetrics();
-    updateODS();
-    renderContainerList();
-    draw();
-
-    document.getElementById('simStatus').textContent =
-      'Comparación instantánea: fija vs. dinámica';
-  }
-
-  // ============================================================
-  // ACTUALIZAR MÉTRICAS
-  // ============================================================
-  function updateMetrics(){
-    const fuel = state.distanceKm * FUEL_L_PER_KM;
-    const co2 = fuel * CO2_KG_PER_L;
-
-    document.getElementById('mDistance').textContent = state.distanceKm.toFixed(2) + ' km';
-    document.getElementById('mTime').textContent = state.elapsedMin.toFixed(1) + ' min';
-    document.getElementById('mFuel').textContent = fuel.toFixed(2) + ' L';
-    document.getElementById('mCo2').textContent = co2.toFixed(1) + ' kg';
-    document.getElementById('mWaste').textContent = state.wasteKg.toFixed(0) + ' kg';
-    document.getElementById('mRecyclable').textContent = state.recyclableKg.toFixed(0) + ' kg';
-    document.getElementById('mVisited').textContent = `${state.visited} / ${CONTAINERS.length}`;
-    document.getElementById('mFull').textContent = `${state.fullAttended} / ${state.fullTotal}`;
-
-    document.getElementById('ecoPoints').textContent = Math.round(state.recyclableKg * 10);
-    document.getElementById('recyclableKg').textContent = state.recyclableKg.toFixed(0) + ' kg';
-  }
-
-  // ============================================================
-  // ACTUALIZAR ODS
-  // ============================================================
-  function updateODS(){
-    const avoided = results.fixed && results.dynamic
-      ? Math.max(0, results.fixed.co2 - results.dynamic.co2)
-      : 0;
-
-    document.getElementById('ods11').textContent = state.wasteKg.toFixed(0) + ' kg';
-    document.getElementById('ods12').textContent = state.recyclableKg.toFixed(0) + ' kg';
-    document.getElementById('ods13').textContent = avoided.toFixed(1) + ' kg CO₂';
-    document.getElementById('ods9').textContent = state.visited + ' registros';
-  }
-
-  // ============================================================
-  // LISTA DE CONTENEDORES
-  // ============================================================
-  function renderContainerList(){
-    const list = document.getElementById('containerList');
-
-    list.innerHTML = CONTAINERS.map(c => {
-      const pct = Math.max(0, Math.min(100, c.fill));
-      const cls = pct >= 70 ? 'full' : pct >= 40 ? 'mid' : 'low';
-
-      return `
-        <div class="container-row">
-          <span class="cname">${c.id}. ${c.name}</span>
-          <div class="bar">
-            <div class="bar-fill ${cls}" style="width:${pct}%"></div>
-          </div>
-          <span class="cpct">${pct.toFixed(0)}%</span>
-        </div>
-      `;
-    }).join('');
-  }
-
-  // ============================================================
-  // TABLA COMPARATIVA
-  // ============================================================
-  function updateComparisonTable(){
-    const table = document.getElementById('comparisonTable');
-    const fixed = results.fixed;
-    const dyn = results.dynamic;
-
-    const rows = [
-      ['Distancia (km)', 'distance', 2],
-      ['Tiempo (min)', 'time', 1],
-      ['Combustible (L)', 'fuel', 2],
-      ['CO₂ (kg)', 'co2', 1],
-      ['Contenedores visitados', 'visited', 0],
-      ['Residuos recolectados (kg)', 'waste', 0],
-      ['Reciclables (kg)', 'recyclable', 0],
-      ['EcoPuntos', 'ecoPoints', 0],
-      ['Contenedores llenos atendidos', 'fullAttended', 0]
-    ];
-
-    let html = `
-      <thead>
-        <tr>
-          <th>Métrica</th>
-          <th>Fija</th>
-          <th>Dinámica</th>
-          <th>Δ / ahorro</th>
-        </tr>
-      </thead>
-      <tbody>
-    `;
-
-    for(const [label, key, dec] of rows){
-      const f = fixed ? fixed[key] : null;
-      const d = dyn ? dyn[key] : null;
-
-      let diff = '—';
-
-      if(f != null && d != null){
-        if(['distance','time','fuel','co2'].includes(key) && f > 0){
-          diff = ((f - d) / f * 100).toFixed(1) + '%';
-        } else {
-          diff = (f - d).toFixed(dec);
-        }
-      }
-
-      const fmt = (v) => v == null ? '—' : Number(v).toFixed(dec);
-
-      html += `
-        <tr>
-          <td>${label}</td>
-          <td>${fmt(f)}</td>
-          <td>${fmt(d)}</td>
-          <td>${diff}</td>
-        </tr>
-      `;
-    }
-
-    html += '</tbody>';
-    table.innerHTML = html;
-  }
-
-  // ============================================================
-  // DIBUJO DEL MAPA
-  // ============================================================
-  function draw(){
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    // Fondo
-    ctx.fillStyle = '#eef7ee';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    // Calles principales
-    ctx.strokeStyle = '#d8e8d8';
-    ctx.lineWidth = 14;
-
-    for(let x = 100; x < canvas.width; x += 150){
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, canvas.height);
-      ctx.stroke();
-    }
-
-    for(let y = 90; y < canvas.height; y += 130){
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(canvas.width, y);
-      ctx.stroke();
-    }
-
-    // Etiquetas de sectores
-    ctx.fillStyle = '#9bb39b';
-    ctx.font = '13px sans-serif';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-
-    ctx.fillText('Ibarra · zona piloto', 20, 28);
-    ctx.fillText('Centro', 430, 170);
-    ctx.fillText('Norte', 430, 75);
-    ctx.fillText('Caranqui', 760, 250);
-    ctx.fillText('Sur', 430, 600);
-
-    drawDepot();
-
-    if(state.route && state.route.length > 1){
-      drawRoute(
-        state.route,
-        state.mode === 'fixed' ? '#8a8f98' : '#1f7a8c',
-        state.mode === 'fixed' ? [8, 6] : [],
-        state.mode === 'fixed' ? 3 : 4
-      );
-    }
-
-    CONTAINERS.forEach(drawContainer);
-
-    drawTruck(state.truckPos);
-  }
-
-  function drawRoute(route, color, dash, width){
-    ctx.save();
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
-    ctx.setLineDash(dash);
-    ctx.globalAlpha = 0.55;
-
-    ctx.beginPath();
-    ctx.moveTo(route[0].x, route[0].y);
-
-    for(let i = 1; i < route.length; i++){
-      ctx.lineTo(route[i].x, route[i].y);
-    }
-
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  function drawContainer(c){
-    const pct = c.fill;
-
-    let color = '#2ecc71';
-    if(pct >= 70) color = '#e74c3c';
-    else if(pct >= 40) color = '#f1c40f';
-    if(pct === 0) color = '#95a5a6';
-
-    ctx.save();
-
-    // Halo de sensor si está lleno
-    if(pct >= state.threshold && pct > 0){
-      ctx.beginPath();
-      ctx.arc(c.x, c.y, 18, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(231,76,60,.25)';
-      ctx.lineWidth = 4;
-      ctx.stroke();
-    }
-
-    // Círculo del contenedor
-    ctx.beginPath();
-    ctx.arc(c.x, c.y, 12, 0, Math.PI * 2);
-    ctx.fillStyle = color;
-    ctx.fill();
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    // ID
-    ctx.fillStyle = '#fff';
-    ctx.font = 'bold 10px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(c.id, c.x, c.y);
-
-    // Porcentaje
-    ctx.fillStyle = '#2c3e50';
-    ctx.font = '10px sans-serif';
-    ctx.textBaseline = 'top';
-    ctx.fillText(pct.toFixed(0) + '%', c.x, c.y + 16);
-
-    ctx.restore();
-  }
-
-  function drawDepot(){
-    ctx.save();
-
-    ctx.fillStyle = '#34495e';
-    ctx.fillRect(DEPOT.x - 20, DEPOT.y - 16, 40, 32);
-
-    ctx.fillStyle = '#fff';
-    ctx.font = '10px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('Planta', DEPOT.x, DEPOT.y);
-
-    ctx.restore();
-  }
-
-  function drawTruck(pos){
-    ctx.save();
-
-    ctx.beginPath();
-    ctx.arc(pos.x, pos.y, 13, 0, Math.PI * 2);
-    ctx.fillStyle = '#1f7a8c';
-    ctx.fill();
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    ctx.fillStyle = '#fff';
-    ctx.font = '14px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('🚛', pos.x, pos.y);
-
-    ctx.restore();
-  }
-
-  // ============================================================
-  // EVENTOS
-  // ============================================================
-  modeSelect.addEventListener('change', () => {
-    if(!state.running) resetSimulation();
-  });
-
-  thresholdInput.addEventListener('input', () => {
-    thresholdVal.textContent = thresholdInput.value + '%';
-    if(!state.running) resetSimulation();
-  });
-
-  timeScaleInput.addEventListener('input', () => {
-    state.timeScale = +timeScaleInput.value;
-    timeScaleVal.textContent = timeScaleInput.value + 'x';
-  });
-
-  document.getElementById('btnStart').addEventListener('click', startSimulation);
-  document.getElementById('btnPause').addEventListener('click', togglePause);
-  document.getElementById('btnReset').addEventListener('click', resetSimulation);
-  document.getElementById('btnCompare').addEventListener('click', compareInstant);
-
-  // ============================================================
-  // INICIALIZACIÓN
-  // ============================================================
-  thresholdVal.textContent = thresholdInput.value + '%';
-  timeScaleVal.textContent = timeScaleInput.value + 'x';
+  // Progreso
+  const totalSegs = state.route.length - 1;
+  const prog = Math.min(100, ((state.segment + state.progress) / totalSegs) * 100);
+  progressBar.style.width = prog.toFixed(1) + '%';
+
+  updateMetrics();
+  updateODS();
+  draw();
+
+  rafId = requestAnimationFrame(loop);
+}
+
+// ============================================================
+// FINALIZAR
+// ============================================================
+function finishSimulation(){
+  state.running = false;
+  state.finished = true;
+  progressBar.style.width = '100%';
+
+  const fuel = state.distanceKm * FUEL_L_PER_KM;
+  const co2 = fuel * CO2_KG_PER_L;
+
+  results[state.mode] = {
+    distance: state.distanceKm,
+    time: state.elapsedMin,
+    fuel, co2,
+    waste: state.wasteKg,
+    recyclable: state.recyclableKg,
+    visited: state.visited,
+    fullAttended: state.fullAttended,
+    fullTotal: state.fullTotal,
+    ecoPoints: state.recyclableKg * 10
+  };
 
   updateComparisonTable();
+  updateMetrics();
+  updateODS();
+  draw();
+
+  const status = document.getElementById('simStatus');
+  status.textContent = `✓ Simulación ${state.mode === 'fixed' ? 'fija' : 'dinámica'} completada`;
+  status.className = 'done';
+
+  logEvent(`Simulación completada · ${state.distanceKm.toFixed(2)} km · ${state.elapsedMin.toFixed(1)} min`);
+  showToast(`✓ Simulación completada · ${state.distanceKm.toFixed(2)} km recorridos`, 4000);
+}
+
+// ============================================================
+// PAUSA
+// ============================================================
+function togglePause(){
+  if(state.running){
+    state.running = false;
+    if(rafId){ cancelAnimationFrame(rafId); rafId = null; }
+    const status = document.getElementById('simStatus');
+    status.textContent = 'Pausado';
+    status.className = '';
+    document.getElementById('btnPause').textContent = '▶ Reanudar';
+    logEvent('Simulación pausada');
+  } else if(!state.finished && state.route.length > 1){
+    state.running = true;
+    state.lastTs = performance.now();
+    const status = document.getElementById('simStatus');
+    status.textContent = 'Reanudado';
+    status.className = 'running';
+    document.getElementById('btnPause').textContent = '⏸ Pausar';
+    logEvent('Simulación reanudada');
+    rafId = requestAnimationFrame(loop);
+  }
+}
+
+// ============================================================
+// COMPARAR INSTANTÁNEO
+// ============================================================
+function compareInstant(){
   resetSimulation();
+  const threshold = +thresholdInput.value;
+
+  const fixed = computeMetrics('fixed', threshold);
+  const dynamic = computeMetrics('dynamic', threshold);
+
+  results.fixed = fixed;
+  results.dynamic = dynamic;
+
+  updateComparisonTable();
+
+  state.mode = 'dynamic';
+  state.threshold = threshold;
+  state.route = buildDynamicRoute(threshold);
+  state.truckPos = {...DEPOT};
+  state.segment = 0;
+  state.progress = 0;
+  state.distanceKm = dynamic.distance;
+  state.elapsedMin = dynamic.time;
+  state.wasteKg = dynamic.waste;
+  state.recyclableKg = dynamic.recyclable;
+  state.visited = dynamic.visited;
+  state.fullAttended = dynamic.fullAttended;
+  state.fullTotal = dynamic.fullTotal;
+  state.finished = true;
+  state.running = false;
+
+  state.route.forEach(p => { if(p !== DEPOT){ p.fill = 0; addVisitedPlace(p); } });
+
+  updateMetrics();
+  updateODS();
+  renderContainerList();
+  draw();
+
+  progressBar.style.width = '100%';
+
+  const status = document.getElementById('simStatus');
+  status.textContent = '⚖ Comparación instantánea lista';
+  status.className = 'done';
+
+  logEvent(`Comparación: fija ${fixed.distance.toFixed(2)} km vs. dinámica ${dynamic.distance.toFixed(2)} km`);
+  showToast(`⚖ Ahorro: ${((fixed.distance - dynamic.distance) / fixed.distance * 100).toFixed(1)}% en distancia`, 4000);
+}
+
+// ============================================================
+// ACTUALIZAR MÉTRICAS
+// ============================================================
+function pulseMetric(key){
+  const el = document.querySelector(`.metric[data-k="${key}"]`);
+  if(!el) return;
+  el.classList.add('updating');
+  setTimeout(() => el.classList.remove('updating'), 400);
+}
+function updateMetrics(){
+  const fuel = state.distanceKm * FUEL_L_PER_KM;
+  const co2 = fuel * CO2_KG_PER_L;
+
+  document.getElementById('mDistance').textContent = state.distanceKm.toFixed(2) + ' km';
+  document.getElementById('mTime').textContent = state.elapsedMin.toFixed(1) + ' min';
+  document.getElementById('mFuel').textContent = fuel.toFixed(2) + ' L';
+  document.getElementById('mCo2').textContent = co2.toFixed(1) + ' kg';
+  document.getElementById('mWaste').textContent = state.wasteKg.toFixed(0) + ' kg';
+  document.getElementById('mRecyclable').textContent = state.recyclableKg.toFixed(0) + ' kg';
+  document.getElementById('mVisited').textContent = `${state.visited} / ${CONTAINERS.length}`;
+  document.getElementById('mFull').textContent = `${state.fullAttended} / ${state.fullTotal}`;
+
+  document.getElementById('ecoPoints').textContent = Math.round(state.recyclableKg * 10);
+  document.getElementById('recyclableKg').textContent = state.recyclableKg.toFixed(0) + ' kg';
+}
+
+// ============================================================
+// ACTUALIZAR ODS
+// ============================================================
+function updateODS(){ /* El impacto se muestra en el modal. */ }
+
+// ============================================================
+// LISTA DE CONTENEDORES
+// ============================================================
+function renderContainerList(){
+  const list = document.getElementById('containerList');
+  list.innerHTML = CONTAINERS.map(c => {
+    const pct = Math.max(0, Math.min(100, c.fill));
+    const cls = pct >= 70 ? 'full' : pct >= 40 ? 'mid' : 'low';
+    return `
+      <div class="container-row">
+        <span class="cname">${c.id}. ${c.name}</span>
+        <div class="bar"><div class="bar-fill ${cls}" style="width:${pct}%"></div></div>
+        <span class="cpct">${pct.toFixed(0)}%</span>
+      </div>
+    `;
+  }).join('');
+}
+
+// ============================================================
+// TABLA COMPARATIVA
+// ============================================================
+function updateComparisonTable(){
+  const table = document.getElementById('comparisonTable');
+  const fixed = results.fixed;
+  const dyn = results.dynamic;
+
+  const rows = [
+    ['Distancia (km)', 'distance', 2],
+    ['Tiempo (min)', 'time', 1],
+    ['Combustible (L)', 'fuel', 2],
+    ['CO₂ (kg)', 'co2', 1],
+    ['Visitados', 'visited', 0],
+    ['Residuos (kg)', 'waste', 0],
+    ['Reciclables (kg)', 'recyclable', 0],
+    ['EcoPuntos', 'ecoPoints', 0],
+    ['Llenos atendidos', 'fullAttended', 0]
+  ];
+
+  let html = `
+    <thead>
+      <tr>
+        <th>Métrica</th>
+        <th>Fija</th>
+        <th>Dinámica</th>
+        <th>Δ</th>
+      </tr>
+    </thead>
+    <tbody>
+  `;
+
+  for(const [label, key, dec] of rows){
+    const f = fixed ? fixed[key] : null;
+    const d = dyn ? dyn[key] : null;
+    let diff = '—', diffCls = '';
+
+    if(f != null && d != null){
+      if(['distance','time','fuel','co2'].includes(key) && f > 0){
+        const pct = ((f - d) / f * 100);
+        diff = pct.toFixed(1) + '%';
+        diffCls = pct >= 0 ? 'positive' : 'negative';
+      } else {
+        const delta = f - d;
+        diff = (delta >= 0 ? '+' : '') + delta.toFixed(dec);
+        diffCls = delta >= 0 ? 'positive' : 'negative';
+      }
+    }
+
+    const fmt = (v) => v == null ? '—' : Number(v).toFixed(dec);
+
+    html += `
+      <tr>
+        <td>${label}</td>
+        <td>${fmt(f)}</td>
+        <td>${fmt(d)}</td>
+        <td class="${diffCls}">${diff}</td>
+      </tr>
+    `;
+  }
+  html += '</tbody>';
+  table.innerHTML = html;
+}
+
+// ============================================================
+// LUGARES VISITADOS (con imágenes)
+// ============================================================
+function addVisitedPlace(container){
+  if(state.visitedIds.has(container.id)) return;
+  state.visitedIds.add(container.id);
+
+  const empty = visitedPlaces.querySelector('.empty-msg');
+  if(empty) empty.remove();
+
+  const card = document.createElement('div');
+  card.className = 'place-card';
+  card.innerHTML = `
+    <div class="place-badge">#${container.id}</div>
+    <img src="${getPlaceImage(container)}"
+         alt="${container.name}"
+         loading="lazy"
+         onerror="this.style.background='linear-gradient(135deg,#1f7a8c,#0f5132)';this.style.display='block';this.alt='';">
+    <div class="place-name">${container.name}</div>
+    <div class="place-meta">${container.type} · ${container.capacity} kg</div>
+  `;
+  visitedPlaces.appendChild(card);
+  visitedPlaces.scrollLeft = visitedPlaces.scrollWidth;
+}
+
+// ============================================================
+// DIBUJO DEL MAPA
+// ============================================================
+function draw(){
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#eef7ee';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Calles
+  ctx.strokeStyle = '#d8e8d8';
+  ctx.lineWidth = 14;
+  for(let x = 100; x < canvas.width; x += 150){
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+  }
+  for(let y = 90; y < canvas.height; y += 130){
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+  }
+
+  // Etiquetas
+  ctx.fillStyle = '#9bb39b';
+  ctx.font = '13px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText('Ibarra · zona piloto', 20, 28);
+  ctx.fillText('Centro', 430, 170);
+  ctx.fillText('Norte', 430, 75);
+  ctx.fillText('Caranqui', 760, 250);
+  ctx.fillText('Sur', 430, 600);
+
+  drawDepot();
+
+  if(state.route && state.route.length > 1){
+    drawRoute(
+      state.route,
+      state.mode === 'fixed' ? '#8a8f98' : '#1f7a8c',
+      state.mode === 'fixed' ? [8, 6] : [],
+      state.mode === 'fixed' ? 3 : 4
+    );
+  }
+
+  CONTAINERS.forEach(drawContainer);
+  drawTruck(state.truckPos);
+}
+
+function drawRoute(route, color, dash, width){
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.setLineDash(dash);
+  ctx.globalAlpha = 0.55;
+  ctx.beginPath();
+  ctx.moveTo(route[0].x, route[0].y);
+  for(let i = 1; i < route.length; i++) ctx.lineTo(route[i].x, route[i].y);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawContainer(c){
+  const pct = c.fill;
+  let color = '#2ecc71';
+  if(pct >= 70) color = '#e74c3c';
+  else if(pct >= 40) color = '#f1c40f';
+  if(pct === 0) color = '#95a5a6';
+
+  ctx.save();
+  if(pct >= state.threshold && pct > 0){
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, 18, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(231,76,60,.25)';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.arc(c.x, c.y, 12, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 10px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(c.id, c.x, c.y);
+
+  ctx.fillStyle = '#2c3e50';
+  ctx.font = '10px sans-serif';
+  ctx.textBaseline = 'top';
+  ctx.fillText(pct.toFixed(0) + '%', c.x, c.y + 16);
+  ctx.restore();
+}
+
+function drawDepot(){
+  ctx.save();
+  ctx.fillStyle = '#34495e';
+  ctx.fillRect(DEPOT.x - 20, DEPOT.y - 16, 40, 32);
+  ctx.fillStyle = '#fff';
+  ctx.font = '10px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('Planta', DEPOT.x, DEPOT.y);
+  ctx.restore();
+}
+
+function drawTruck(pos){
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(pos.x, pos.y, 13, 0, Math.PI * 2);
+  ctx.fillStyle = '#1f7a8c';
+  ctx.fill();
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.fillStyle = '#fff';
+  ctx.font = '14px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('🚛', pos.x, pos.y);
+  ctx.restore();
+}
+
+// ============================================================
+// TOOLTIP MAPA
+// ============================================================
+canvas.addEventListener('mousemove', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  const mx = (e.clientX - rect.left) * scaleX;
+  const my = (e.clientY - rect.top) * scaleY;
+
+  let hovered = null;
+  for(const c of CONTAINERS){
+    if(Math.hypot(c.x - mx, c.y - my) < 18){ hovered = c; break; }
+  }
+
+  const tooltip = document.getElementById('tooltip');
+  if(hovered){
+    tooltip.style.display = 'block';
+    const leftPx = e.clientX - rect.left + 14;
+    const topPx = e.clientY - rect.top - 10;
+    tooltip.style.left = Math.min(leftPx, rect.width - 210) + 'px';
+    tooltip.style.top = Math.max(0, topPx) + 'px';
+    tooltip.innerHTML = `
+      <strong>${hovered.name}</strong><br>
+      Tipo: ${hovered.type}<br>
+      Llenado: ${hovered.fill.toFixed(0)}%<br>
+      Capacidad: ${hovered.capacity} kg
+    `;
+  } else {
+    tooltip.style.display = 'none';
+  }
+});
+canvas.addEventListener('mouseleave', () => {
+  document.getElementById('tooltip').style.display = 'none';
+});
+
+// ============================================================
+// MODAL ODS
+// ============================================================
+const odsModal = document.getElementById('odsModal');
+
+function openODSModal(odsNum){
+  const info = ODS_INFO[odsNum];
+  if(!info) return;
+
+  document.getElementById('odsModalNum').textContent = info.num;
+  document.getElementById('odsModalTitle').textContent = `ODS ${info.num} · ${info.title}`;
+  document.getElementById('odsModalSub').textContent = info.sub;
+  document.getElementById('odsModalHeader').style.background = info.color;
+  document.getElementById('odsModalBody').innerHTML = info.body;
+
+  odsModal.classList.add('active');
+}
+function closeODSModal(){ odsModal.classList.remove('active'); }
+
+document.querySelectorAll('.ods-btn').forEach(btn => {
+  btn.addEventListener('click', () => openODSModal(btn.dataset.ods));
+});
+document.getElementById('odsModalClose').addEventListener('click', closeODSModal);
+odsModal.addEventListener('click', (e) => {
+  if(e.target === odsModal) closeODSModal();
+});
+document.addEventListener('keydown', (e) => {
+  if(e.key === 'Escape') closeODSModal();
+});
+
+// ============================================================
+// GENERAR PDF
+// ============================================================
+function generatePDF(){
+  if(!window.jspdf){
+    showToast('⚠ No se pudo cargar la librería PDF. Verifica tu conexión.');
+    return;
+  }
+  const {jsPDF} = window.jspdf;
+  const doc = new jsPDF();
+  const now = new Date();
+  const dateStr = now.toLocaleDateString('es-EC', {year:'numeric', month:'long', day:'numeric'});
+  const timeStr = now.toLocaleTimeString('es-EC', {hour:'2-digit', minute:'2-digit'});
+
+  const threshold = state.threshold || +thresholdInput.value;
+  const fixedData = results.fixed || computeMetrics('fixed', threshold);
+  const dynamicData = results.dynamic || computeMetrics('dynamic', threshold);
+
+  // ---------- HEADER ----------
+  doc.setFillColor(15, 81, 50);
+  doc.rect(0, 0, 210, 42, 'F');
+
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(24);
+  doc.setFont('helvetica', 'bold');
+  doc.text('EcoRuta Ibarra', 105, 18, {align:'center'});
+
+  doc.setFontSize(11);
+  doc.setFont('helvetica', 'normal');
+  doc.text('Reporte de Simulación · Gestión Inteligente de Residuos Urbanos', 105, 27, {align:'center'});
+  doc.text('Universidad Técnica del Norte · ODS 9, 11, 12 y 13', 105, 35, {align:'center'});
+
+  // Fecha
+  doc.setTextColor(30, 30, 30);
+  doc.setFontSize(9);
+  doc.text(`Generado: ${dateStr} · ${timeStr}`, 15, 50);
+
+  // ---------- INFO EQUIPO ----------
+  doc.setFillColor(240, 248, 244);
+  doc.roundedRect(15, 54, 180, 22, 3, 3, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(10);
+  doc.text('Integrantes:', 20, 61);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.text('Emerson Imbaquingo · Justyn Guadir · Sebastian Gallegos · Sheyla Vernaza', 20, 68);
+  doc.text('Tema: Gestión inteligente de residuos urbanos con ingeniería de software', 20, 73);
+
+  // ---------- SECCIÓN 1 ----------
+  let y = 84;
+  doc.setFillColor(31, 122, 140);
+  doc.rect(15, y, 180, 8, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.text('1. PARÁMETROS DE LA SIMULACIÓN', 18, y + 5.5);
+
+  y += 14;
+  doc.setTextColor(30, 30, 30);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(10);
+
+  const reqCount = CONTAINERS.filter(c => c.initialFill >= threshold).length;
+
+  doc.text(`• Umbral de llenado: ${threshold}%`, 20, y); y += 6;
+  doc.text(`• Velocidad del camión: ${TRUCK_SPEED_KMH} km/h`, 20, y); y += 6;
+  doc.text(`• Consumo: ${FUEL_L_PER_KM} L/km · Factor CO₂: ${CO2_KG_PER_L} kg/L`, 20, y); y += 6;
+  doc.text(`• Contenedores monitoreados: ${CONTAINERS.length}`, 20, y); y += 6;
+  doc.text(`• Contenedores que requieren recolección: ${reqCount}`, 20, y); y += 8;
+
+  // ---------- SECCIÓN 2 ----------
+  doc.setFillColor(31, 122, 140);
+  doc.rect(15, y, 180, 8, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.text('2. COMPARACIÓN DE RUTAS', 18, y + 5.5);
+
+  y += 12;
+  doc.setFillColor(230, 240, 234);
+  doc.rect(15, y, 180, 7, 'F');
+  doc.setTextColor(30, 30, 30);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9);
+  doc.text('Métrica', 18, y + 4.5);
+  doc.text('Ruta fija', 85, y + 4.5);
+  doc.text('Ruta dinámica', 118, y + 4.5);
+  doc.text('Ahorro', 160, y + 4.5);
+
+  y += 7;
+  doc.setFont('helvetica', 'normal');
+
+  const rows = [
+    ['Distancia (km)', 'distance', 2],
+    ['Tiempo (min)', 'time', 1],
+    ['Combustible (L)', 'fuel', 2],
+    ['CO₂ (kg)', 'co2', 1],
+    ['Visitados', 'visited', 0],
+    ['Residuos (kg)', 'waste', 0],
+    ['Reciclables (kg)', 'recyclable', 0],
+    ['EcoPuntos', 'ecoPoints', 0],
+    ['Llenos atendidos', 'fullAttended', 0]
+  ];
+
+  rows.forEach(([label, key, dec], idx) => {
+    if(idx % 2 === 1){
+      doc.setFillColor(248, 252, 249);
+      doc.rect(15, y, 180, 6, 'F');
+    }
+    doc.setTextColor(30, 30, 30);
+    doc.text(label, 18, y + 4);
+    doc.text(Number(fixedData[key]).toFixed(dec), 85, y + 4);
+    doc.text(Number(dynamicData[key]).toFixed(dec), 118, y + 4);
+
+    let savingTxt = '—';
+    if(fixedData[key] > 0 && ['distance','time','fuel','co2'].includes(key)){
+      savingTxt = ((fixedData[key] - dynamicData[key]) / fixedData[key] * 100).toFixed(1) + '%';
+    } else {
+      savingTxt = (fixedData[key] - dynamicData[key]).toFixed(dec);
+    }
+    doc.text(savingTxt, 160, y + 4);
+    y += 6;
+  });
+
+  // ---------- SECCIÓN 3: ODS ----------
+  y += 8;
+  doc.setFillColor(31, 122, 140);
+  doc.rect(15, y, 180, 8, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.text('3. IMPACTO EN LOS ODS', 18, y + 5.5);
+
+  y += 14;
+  doc.setTextColor(30, 30, 30);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+
+  const odsItems = [
+    ['ODS 9', 'Industria, Innovación e Infraestructura', 'Sensores IoT, API REST, datos abiertos.'],
+    ['ODS 11', 'Ciudades y Comunidades Sostenibles', 'Rutas optimizadas y panel municipal en tiempo real.'],
+    ['ODS 12', 'Producción y Consumo Responsables', 'Programa EcoPuntos y separación de residuos.'],
+    ['ODS 13', 'Acción por el Clima', 'Sensores solares y reducción de CO₂ por menos km.']
+  ];
+
+  odsItems.forEach(([num, title, desc]) => {
+    doc.setFont('helvetica', 'bold');
+    doc.text(num, 20, y);
+    doc.setFont('helvetica', 'normal');
+    doc.text(`· ${title}`, 34, y);
+    y += 5;
+    doc.setTextColor(90, 110, 100);
+    doc.text(desc, 20, y);
+    doc.setTextColor(30, 30, 30);
+    y += 7;
+  });
+
+  // ---------- SECCIÓN 4: CONTENEDORES RECORRIDOS ----------
+  if(state.visitedIds.size > 0){
+    y += 2;
+    doc.setFillColor(31, 122, 140);
+    doc.rect(15, y, 180, 8, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(11);
+    doc.text('4. CONTENEDORES RECORRIDOS', 18, y + 5.5);
+
+    y += 12;
+    doc.setTextColor(30, 30, 30);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+
+    const visitedList = CONTAINERS.filter(c => state.visitedIds.has(c.id));
+    visitedList.slice(0, 12).forEach(c => {
+      doc.text(`• #${c.id} ${c.name} (${c.type})`, 20, y);
+      y += 5;
+      if(y > 270){
+        doc.addPage();
+        y = 20;
+      }
+    });
+  }
+
+  // ---------- CONCLUSIONES ----------
+  if(y > 230){
+    doc.addPage();
+    y = 20;
+  }
+  y += 6;
+  doc.setFillColor(15, 81, 50);
+  doc.rect(15, y, 180, 8, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.text('CONCLUSIONES', 18, y + 5.5);
+
+  y += 14;
+  doc.setTextColor(30, 30, 30);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9.5);
+
+  const distSaving = ((fixedData.distance - dynamicData.distance) / fixedData.distance * 100).toFixed(1);
+  const co2Saving = ((fixedData.co2 - dynamicData.co2) / fixedData.co2 * 100).toFixed(1);
+
+  doc.text(`• La ruta dinámica reduce la distancia recorrida en un ${distSaving}% y las emisiones de CO₂ en un ${co2Saving}%.`, 20, y); y += 6;
+  doc.text('• La ingeniería de software puede resolver problemas reales de Ecuador.', 20, y); y += 6;
+  doc.text('• EcoRuta Ibarra aporta a los ODS 9, 11, 12 y 13.', 20, y); y += 6;
+  doc.text('• Pocos recursos de entrada generan un impacto ambiental y social positivo.', 20, y); y += 6;
+
+  // ---------- FOOTER ----------
+  doc.setDrawColor(200, 220, 210);
+  doc.line(15, 285, 195, 285);
+  doc.setTextColor(120, 140, 130);
+  doc.setFontSize(8);
+  doc.text('EcoRuta Ibarra · Universidad Técnica del Norte', 15, 290);
+  doc.text(`Página 1`, 195, 290, {align:'right'});
+
+  // Guardar
+  const filename = `EcoRuta_Ibarra_Reporte_${now.getTime()}.pdf`;
+  doc.save(filename);
+  showToast('📄 PDF generado correctamente');
+  logEvent('PDF del reporte generado y descargado');
+}
+
+// ============================================================
+// EVENTOS UI
+// ============================================================
+modeSelect.addEventListener('change', () => { if(!state.running) resetSimulation(); });
+thresholdInput.addEventListener('input', () => {
+  thresholdVal.textContent = thresholdInput.value + '%';
+  if(!state.running) resetSimulation();
+});
+timeScaleInput.addEventListener('input', () => {
+  state.timeScale = +timeScaleInput.value;
+  timeScaleVal.textContent = timeScaleInput.value + 'x';
+});
+
+document.getElementById('btnStart').addEventListener('click', startSimulation);
+document.getElementById('btnPause').addEventListener('click', togglePause);
+document.getElementById('btnReset').addEventListener('click', resetSimulation);
+document.getElementById('btnCompare').addEventListener('click', compareInstant);
+document.getElementById('btnPDF').addEventListener('click', generatePDF);
+
+// ============================================================
+// INICIALIZACIÓN
+// ============================================================
+thresholdVal.textContent = thresholdInput.value + '%';
+timeScaleVal.textContent = timeScaleInput.value + 'x';
+updateComparisonTable();
+resetSimulation();
 </script>
 </body>
 </html>
